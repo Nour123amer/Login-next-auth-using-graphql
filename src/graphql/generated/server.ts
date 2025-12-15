@@ -960,6 +960,30 @@ export type SdkFunctionWrapper = <T>(action: (requestHeaders?:Record<string, str
 
 const defaultWrapper: SdkFunctionWrapper = (action, _operationName, _operationType, _variables) => action();
 
+export type GoogleSignInMutationVariables = Exact<{
+  input: GoogleSignInInput;
+}>;
+
+export const GoogleSignInDocument = gql`
+    mutation GoogleSignIn($input: GoogleSignInInput!) {
+  googleSignIn(input: $input) {
+    accessToken
+    user {
+      id
+      email
+      firstName
+      lastName
+      roles
+      isVerified
+      createdAt
+    }
+  }
+}
+    `;
+
+export type GoogleSignInMutation = { __typename?: 'Mutation', googleSignIn: { __typename?: 'AuthResponse', accessToken: string, user: { __typename?: 'User', id: string, email: string, firstName: string, lastName: string, roles: Array<string>, isVerified: boolean, createdAt: string } } };
+
+
 export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = defaultWrapper) {
   return {
     Login(variables: LoginMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<LoginMutation> {
@@ -967,7 +991,10 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     Signup(variables: SignupMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SignupMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<SignupMutation>({ document: SignupDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'Signup', 'mutation', variables);
-    }
+    },
+     GoogleSignIn(variables: GoogleSignInMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<GoogleSignInMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<GoogleSignInMutation>({ document: GoogleSignInDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'GoogleSignIn', 'mutation', variables);
+    },
   };
 }
 export type Sdk = ReturnType<typeof getSdk>;

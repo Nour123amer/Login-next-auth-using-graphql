@@ -14,6 +14,14 @@ export const authOptions = {
         GoogleProvider({
             clientId: process.env.GOOGLE_CLIENT_ID || "",
             clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+            authorization: {
+                params: {
+                    prompt: "consent",
+                    access_type: "offline",
+                    response_type: "code",
+                    scope: "openid email profile"
+                }
+            }
         }),
         CredentialsProvider({
             name: "credientials",
@@ -33,14 +41,14 @@ export const authOptions = {
                 try {
                     console.log("logiiiiiiiiiiiiin................")
                     const loginResult = await (graphqlServerClient as any).Login
-                    ({
-                        input: {
-                            email: credentials.email,
-                            password: credentials.password
+                        ({
+                            input: {
+                                email: credentials.email,
+                                password: credentials.password
 
-                        }
+                            }
 
-                    })
+                        })
                     console.log("graphql login result ===> ", loginResult);
                     if (loginResult?.login) {
                         return {
@@ -61,7 +69,35 @@ export const authOptions = {
     ],
     secret: process.env.AUTH_SECRET,
     callbacks: {
-        async jwt({ token, user }:{token: JWT , user:User}) {
+        async signIn({account, profile}){
+            if(account.provider==="google"){
+                const idToken = account.id_token;
+
+                if (!idToken) {
+             console.error("ID Token not received from Google.");
+             return false;
+        }
+
+         
+
+            try{
+                const signinWithGoogle = await (graphqlServerClient as any).GoogleSignIn({
+                    input :{
+                       idToken:idToken
+        
+                    }
+                });
+
+                if(signinWithGoogle) console.log("signinWithGoogle result ===>", signinWithGoogle)
+            }catch(error){
+             console.log("signinWithGoogle error ===>", error)
+            }
+            return true
+         
+        }
+        return true;
+        },
+        async jwt({ token, user }: { token: JWT, user: User }) {
             if (user) {
                 token.id = user.id;
                 token.accessToken = user.accessToken
@@ -69,7 +105,7 @@ export const authOptions = {
             return token
         },
 
-        async session({ session, token }:{ session: Session, token: JWT }) {
+        async session({ session, token }: { session: Session, token: JWT }) {
             if (token) {
                 session.user.id = token.id;
                 session.accessToken = token.accessToken
