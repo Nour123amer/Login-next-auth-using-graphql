@@ -1,14 +1,16 @@
 "use client"
 import React, { useEffect, useRef, useState } from 'react'
-import Hls from 'hls.js';
+import Hls ,{Level} from 'hls.js';
 
 export default function LiveVideo({ playListUrl }: { playListUrl: string }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [isLive, setIsLive] = useState(false);
-    const [qualityLevel, setQualityLevel] = useState<Hls.Level[]>([]);
-    const [currentQuality, setCurrentQuality] = useState<number | null>(null);
+    const [qualityLevel, setQualityLevel] = useState<Level[]>([]);
+    const [currentQuality, setCurrentQuality] = useState<number | null>(-1);
+    const [needsInteraction, setNeedsInteraction] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const video = videoRef.current;
@@ -34,8 +36,12 @@ export default function LiveVideo({ playListUrl }: { playListUrl: string }) {
 
             //when the main playlist is loaded
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                setQualityLevel(hls.levels as unknown as Hls.Level[])
+                video.muted = true;
+                
+                setQualityLevel(hls.levels as unknown as Level[])
                 setIsLive(true)
+                setIsLoading(false)
+                setNeedsInteraction(true);
             });
 
 
@@ -67,7 +73,13 @@ export default function LiveVideo({ playListUrl }: { playListUrl: string }) {
 
     const startVideo = () => {
         const video = videoRef.current;
-        if (video && isLive) { video.play() }
+        if (video && isLive) { 
+            video.play().then(() => {
+            setNeedsInteraction(false); 
+        }).catch(e => {
+            setError("Failed to start video after interaction.");
+        });
+        }
     }
 
     const stopVideo = () => {
@@ -91,15 +103,24 @@ export default function LiveVideo({ playListUrl }: { playListUrl: string }) {
                         {isLive ? 'LIVE' : 'OFFLINE'}
                     </span>
                 </div>
-                {error ? (
+      {error ? (
                     <div className='text-red-500'>Error: {error}</div>
                 ) : (
                     <div>
                         <video
                             ref={videoRef}
-                            controls
+                            controls ={!needsInteraction}
                             className='w-full h-auto'
                         />
+                       <div>
+                         <button
+                            key={-1}
+                            onClick={() => changeQuality(-1)}
+                            className={`${currentQuality === -1 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'} px-2 py-1 mx-1 rounded-md`}>
+                            Auto
+                        </button>
+                        <span className='text-blue-600'> ====* change resolution automatically based on internet speed</span>
+                       </div>
                         <div className='mt-2'>
                             {qualityLevel.map((level, index) => (
                                 <button key={index} onClick={() => changeQuality(index)} className={`${currentQuality === index ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'} px-2 py-1 mx-1 rounded-md`}>

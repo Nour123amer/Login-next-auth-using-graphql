@@ -1,11 +1,12 @@
-import NextAuth from "next-auth"
+import NextAuth, { Account, Profile } from "next-auth";
+import { type AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { graphqlServerClient } from "@/lib/graphql-server-client";
 import { JWT } from "next-auth/jwt";
 import { Session, User } from "next-auth";
 
-export const authOptions = {
+export const authOptions:AuthOptions = {
     pages: {
         signIn: "/signin",
         signOut: "/signout"
@@ -70,7 +71,7 @@ export const authOptions = {
     secret: process.env.AUTH_SECRET,
     callbacks: {
         async signIn({account, profile}){
-            if(account.provider==="google"){
+            if(account?.provider==="google"){
                 const idToken = account.id_token;
 
                 if (!idToken) {
